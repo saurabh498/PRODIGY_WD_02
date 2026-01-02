@@ -1,49 +1,61 @@
-let startTime;
+const display = document.getElementById("display");
+const startPauseBtn = document.getElementById("startPauseBtn");
+const lapBtn = document.getElementById("lapBtn");
+const resetBtn = document.getElementById("resetBtn");
+const lapsList = document.getElementById("laps");
+
+let startTime = 0;
 let elapsedTime = 0;
-let timerInterval;
-let running = false;
+let timerInterval = null;
+let isRunning = false;
 
-function startStop() {
-    if (!running) {
-        startTime = Date.now() - elapsedTime;
-        timerInterval = setInterval(updateTime, 1000);
-        running = true;
-    }
+function formatTime(ms) {
+    const milliseconds = ms % 1000;
+    const totalSeconds = Math.floor(ms / 1000);
+    const seconds = totalSeconds % 60;
+    const minutes = Math.floor(totalSeconds / 60) % 60;
+    const hours = Math.floor(totalSeconds / 3600);
+
+    return (
+        String(hours).padStart(2, "0") + ":" +
+        String(minutes).padStart(2, "0") + ":" +
+        String(seconds).padStart(2, "0") + "." +
+        String(milliseconds).padStart(3, "0")
+    );
 }
 
-function pause() {
-    clearInterval(timerInterval);
-    running = false;
-}
-
-function reset() {
-    clearInterval(timerInterval);
-    elapsedTime = 0;
-    running = false;
-    document.getElementById("display").textContent = "00:00:00";
-    document.getElementById("laps").innerHTML = "";
-}
-
-function updateTime() {
+function updateDisplay() {
     elapsedTime = Date.now() - startTime;
-
-    let seconds = Math.floor((elapsedTime / 1000) % 60);
-    let minutes = Math.floor((elapsedTime / (1000 * 60)) % 60);
-    let hours = Math.floor((elapsedTime / (1000 * 60 * 60)));
-
-    document.getElementById("display").textContent =
-        `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    display.textContent = formatTime(elapsedTime);
 }
 
-function pad(num) {
-    return num < 10 ? "0" + num : num;
-}
+startPauseBtn.addEventListener("click", () => {
+    if (!isRunning) {
+        startTime = Date.now() - elapsedTime;
+        timerInterval = setInterval(updateDisplay, 10);
+        startPauseBtn.textContent = "Pause";
+        isRunning = true;
+    } else {
+        clearInterval(timerInterval);
+        startPauseBtn.textContent = "Start";
+        isRunning = false;
+    }
+});
 
-function lap() {
-    if (!running) return;
+lapBtn.addEventListener("click", () => {
+    if (!isRunning) return;
 
-    const lapTime = document.getElementById("display").textContent;
     const li = document.createElement("li");
-    li.textContent = `Lap ${document.getElementById("laps").children.length + 1}: ${lapTime}`;
-    document.getElementById("laps").appendChild(li);
-}
+    li.textContent = `Lap ${lapsList.children.length + 1} — ${formatTime(elapsedTime)}`;
+    lapsList.appendChild(li);
+});
+
+resetBtn.addEventListener("click", () => {
+    clearInterval(timerInterval);
+    startTime = 0;
+    elapsedTime = 0;
+    isRunning = false;
+    display.textContent = "00:00:00.000";
+    startPauseBtn.textContent = "Start";
+    lapsList.innerHTML = "";
+});
